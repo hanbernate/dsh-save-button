@@ -17,8 +17,9 @@
 | 0.1.7-rc.1 / rc.2 | list | `fileActions017`：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 实测 **12/12**） |
 | 0.2.0-rc.1 / rc.2 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 实测 **12/12**） |
 | 0.2.1-rc.1 … rc.5 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 / rc.5 实测 **13/13**） |
+| 0.2.2-rc.1 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 实测 **13/13** + 真机下载 E2E） |
 
-- 两条适配器线（0.1.5 的 chain / 0.1.7 起的 list）各有专属适配器，且**各自在真机 registry + 生产渲染器上被验证**（第 9 节 V1–V37）。
+- 两条适配器线（0.1.5 的 chain / 0.1.7 起的 list）各有专属适配器，且**各自在真机 registry + 生产渲染器上被验证**（第 9 节 V1–V45）。
 - 下界是 **0.1.5-rc.1**（见第 4 节 RC-03）。
 - 插件**不修改任何官方文件**；未认领的回合官方渲染原样。
 
@@ -29,7 +30,8 @@
 | 通道 | 版本 | 说明 |
 |---|---|---|
 | latest | 0.2.1-rc.5 | stable 通道，必须测 |
-| next | 0.2.1-rc.5 | 下一版通道，必须测 |
+| next | 0.2.2-rc.1 | 下一版通道，必须测（rc.1 已验线） |
+| — | 0.2.2-alpha.2 / alpha.3 | 0.2.2 线 alpha（不进矩阵，仅历史事实） |
 | — | 0.2.1-rc.3 / rc.4 | 0.2.1 线中继版本，契约同 rc.5（图标矩阵实测） |
 | — | 0.2.1-rc.1 / rc.2 | 0.2.1 线入口（rc.2 已验线） |
 | — | 0.2.0-rc.2 / 0.2.0-rc.1 | 上一版已验线，回归对照 |
@@ -60,6 +62,7 @@
 | 0.2.1-rc.2 | ✓ | ✓ | ✓（实测） | ✓（生产渲染器实测） | ✓（渲染级 + 绝对路径用例） | **实测通过 13/13**（第 9.4 节） |
 | 0.2.1-rc.3 / rc.4 | ✓ | ✓ | ✓（同 rc.5 契约） | ✓ | 未实测 | **应通过**（图标矩阵实测，见 9.6） |
 | 0.2.1-rc.5 | ✓ | ✓ | ✓（实测） | ✓（生产渲染器实测） | ✓（渲染级 + 绝对路径用例） | **实测通过 13/13**（第 9.6 节） |
+| 0.2.2-rc.1 | ✓ | ✓ | ✓（实测） | ✓（生产渲染器实测） | ✓（真机路由：73 KB / 131 MB 字节一致） | **实测通过 13/13**（第 9.7 节） |
 
 ## 3. 契约面清单（插件依赖什么）
 
@@ -85,6 +88,13 @@
 > （**绝对路径**，不再是用户传入的相对路径）；`workspaceFiles.stat` 声明接受绝对路径，插件按 `(sessionId,seq,index)` 定位、再以 `stat.absolutePath` 读取，因此兼容。
 > （b）`@deepseek-ai/dsh-client-connection` 的 `createSharedFetchHandler().fetch(request, peer)` 对 exact route 新增 `peer.principal.kind === 'owner'` 校验：
 > 真机上浏览器就是 owner，插件路由不受影响；只有测试桩需要补传 owner peer。
+>
+> **0.2.2-rc.1 增量（实测）**：C1–C10 均无破坏性变化，插件 `lib/` 无需改动——
+> （a）`tool-present` 改用 `ctx.agents.turnBoundaryOf(session)` 取回合边界（替换 `sessionProjections`），事件形状 `{turn,callId,files:[{path,description?}]}` 不变；
+> （b）`deliverables.file.actions` 仍是 list 子槽、owner 仍带 `actionUrl`，仅 `onAction` 的**返回类型**从 `PresentedOpenFailure` 变为
+> `PresentedOpenOutcome`（类型层；插件不调用它）；官方卡片新增 `useContextMenu` / `contextMenuProps`，与插件无关；
+> （c）`@deepseek-ai/dsh-fs` 的 `FileSystem` 抽象类新增 `patchText` / `deleteFile` / `moveFile` 与两个错误码（纯加法），
+> 插件用到的 `resolve` / `stat` / `readByteRange` 签名未变；`session-query`、`workspace-files`、`ui-slots`、`ui-chat` 契约文件零改动。
 
 **按线核对过的事实**
 
@@ -391,6 +401,31 @@ rc.3 / rc.4 未逐层实测，但契约面与 rc.5 同源（V31）且图标矩�
 
 > 真机 index 带 `<base href="./">`——这正是 PR #1 前缀推导的输入形态：根部署下 `document.baseURI` 的目录是
 > `/`，`API_BASE` 为空串，路由不变（V34 的 jsdom 环境同为根基线）；反代前缀与 hash 路由场景由 L0 用例覆盖。
+
+### 9.7 0.2.2-rc.1（tag `dsh-v0.2.2-rc.1` = `66491b05e3`，npm `next` 通道）
+
+被测对象：`lib/client.js` / `lib/index.js` 当前实现（v0.1.7，与 0.2.1 线验证对象逐字节相同）。被测 DSH：
+兼容性专用工作树 `/home/liumenghan/deepseek-harness-test`（`git checkout dsh-v0.2.2-rc.1` + 清理幽灵目录
+`packages/client/ui-deepseek-model-label-1017` + `pnpm install` + `pnpm run build`：**10/10 gate**，372 个 client artifact）。
+
+| # | 验证项 | 手段 | 结果 |
+|---|---|---|---|
+| V38 | 契约增量 | `git diff dsh-v0.2.1-rc.5..dsh-v0.2.2-rc.1 --` 契约路径（ui-chat / ui-deliverables / ui-slots / ui-primitives / deliverables / session-query / workspace-files / fs / client-connection） | ✅ 无断点：`ui-chat` 契约、`ui-slots`、`session-query`、`workspace-files` **零改动**；`file-actions.ts` 只改 `onAction` 返回类型；`Deliverables.tsx` 只加 `useContextMenu`；`tool-present` 改取 `ctx.agents.turnBoundaryOf`（事件形状不变）；`fs` 只加 `patchText`/`deleteFile`/`moveFile` 与两个错误码 |
+| V39 | 图标面 | `.script/compat/probe-icons-matrix.mjs dsh-v0.1.5-rc.3 dsh-v0.2.2-rc.1` | ✅ 5/5 解析到 `…OutlineRegular`（term 2）；0.1.5 仍命中 term 1 |
+| V40 | 静态契约探针 | `.script/compat/probe-017.mjs`（读本工作树构建产物） | ✅ C6 `turnTail=list`、C7 `deliverables.file.actions` list + `actionUrl`、C7b 坐标、C8 图标链全过 |
+| V41 | L0 | `npm test`（Node 24，`node --test`） | ✅ **92/92** |
+| V42 | 动态 client + host | `vitest run --config .script/verify/vitest.verify.config.ts`（真 SlotRegistry/renderer/primitives + 真 host 路由） | ✅ **13/13**（client 7 + host 6，无需改 spec） |
+| V43 | 安装与组合 | `DSH_HOME=/tmp/dsh-022rc1-verify/.dsh pnpm dsh plugin --profile web add <插件>` + `--dump-config` | ✅ `dsh-save-button 0.1.7 <- link:`；配置末尾 `# == dsh-save-button` / `- id: download-button` |
+| V44 | 真机 GUI 装载 | 隔离 home 启动 0.2.2-rc.1 GUI（`:3099`）：boot 清单含 `{"id":"dsh-save-button","url":"plugins/??dsh-save-button/client.js&rev=55be25fb8e2b","inject":["@deepseek-ai/dsh-client-ui-primitives"]}`；bundle `GET` 200（36 980 B，含 `deliverables.file.actions`） | ✅ |
+| V45 | Host 路由（真机，含真实 `present` 数据） | 同一 GUI，导入一个含 `deliverables/presented` 的会话后：无坐标 400、`seq=-1` 400、未知会话 404、越界 index 404、已删除文件 404、未认证 401、`/api/nonexistent` 404；**有效坐标 GET/HEAD 200**，`Content-Disposition`/`Content-Length`/`nosniff` 正确，`path=` 参数被忽略；73 399 B 与 **137 590 090 B** 两例落盘 sha256 与源文件一致 | ✅ |
+
+**0.2.2 结论**：无新断点，`fileActions017` 全链路 **13/13**，L0 **92/92**，真机 GUI 装载、客户端 bundle 下发与
+真实 `present` 数据的下载 E2E（含 131 MB 大文件）全部通过；插件代码无需任何改动。
+
+> 真机下载 E2E 的做法：把生产 `~/.dsh/sessions/--home-liumenghan-talents-ai--/session-3d6bc55a-…` 的
+> `session.v4.jsonl.zstd` 原样拷进隔离 home 的 `sessions/` 同名目录，让 0.2.2 实例读到真实 durable 事件，
+> 再用 `(sessionId, seq, index)` 调 `/api/download.button`。这一步覆盖了 `sessionQuery.readEvent` →
+> `workspaceFiles.stat`（绝对路径）→ `fs.resolve/stat/readByteRange` 的真实 Host 链路。
 
 ## 10. 换线操作手册
 
