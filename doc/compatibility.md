@@ -17,9 +17,10 @@
 | 0.1.7-rc.1 / rc.2 | list | `fileActions017`：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 实测 **12/12**） |
 | 0.2.0-rc.1 / rc.2 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 实测 **12/12**） |
 | 0.2.1-rc.1 … rc.5 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 / rc.5 实测 **13/13**） |
-| 0.2.2-rc.1 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 实测 **13/13** + 真机下载 E2E） |
+| 0.2.2-rc.1 … rc.5 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 实测 **13/13** + 真机下载 E2E；rc.5 实测 **129/129**，rc.3→rc.5 契约无变化） |
+| 0.3.0-rc.1 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 实测 **162/162**；跨主版本，React 19 与 `immediately` 动态 ui-* 包均无需改码，见 9.9） |
 
-- 两条适配器线（0.1.5 的 chain / 0.1.7 起的 list）各有专属适配器，且**各自在真机 registry + 生产渲染器上被验证**（第 9 节 V1–V45）。
+- 两条适配器线（0.1.5 的 chain / 0.1.7 起的 list）各有专属适配器，且**各自在真机 registry + 生产渲染器上被验证**（第 9 节 V1–V58）。
 - 下界是 **0.1.5-rc.1**（见第 4 节 RC-03）。
 - 插件**不修改任何官方文件**；未认领的回合官方渲染原样。
 
@@ -29,8 +30,9 @@
 
 | 通道 | 版本 | 说明 |
 |---|---|---|
-| latest | 0.2.1-rc.5 | stable 通道，必须测 |
-| next | 0.2.2-rc.1 | 下一版通道，必须测（rc.1 已验线） |
+| latest | 0.2.2-rc.5 | stable 通道，必须测（rc.5 已验线，见 9.8） |
+| next | 0.3.0-rc.1 | 下一版通道，必须测（rc.1 已验线，见 9.9） |
+| — | 0.3.0-alpha.1 | 0.3.0 线 alpha（不进矩阵，仅历史事实；Node 下限升至 24.22.3） |
 | — | 0.2.2-alpha.2 / alpha.3 | 0.2.2 线 alpha（不进矩阵，仅历史事实） |
 | — | 0.2.1-rc.3 / rc.4 | 0.2.1 线中继版本，契约同 rc.5（图标矩阵实测） |
 | — | 0.2.1-rc.1 / rc.2 | 0.2.1 线入口（rc.2 已验线） |
@@ -63,6 +65,9 @@
 | 0.2.1-rc.3 / rc.4 | ✓ | ✓ | ✓（同 rc.5 契约） | ✓ | 未实测 | **应通过**（图标矩阵实测，见 9.6） |
 | 0.2.1-rc.5 | ✓ | ✓ | ✓（实测） | ✓（生产渲染器实测） | ✓（渲染级 + 绝对路径用例） | **实测通过 13/13**（第 9.6 节） |
 | 0.2.2-rc.1 | ✓ | ✓ | ✓（实测） | ✓（生产渲染器实测） | ✓（真机路由：73 KB / 131 MB 字节一致） | **实测通过 13/13**（第 9.7 节） |
+| 0.2.2-rc.2 / rc.3 / rc.4 | ✓ | ✓（同 rc.5 契约） | ✓（同 rc.5 契约） | ✓（同 rc.5 契约） | 未逐版重跑 | **应通过**（rc.3→rc.5 契约零变化） |
+| 0.2.2-rc.5 | ✓ | ✓（smoke 7/7） | ✓（bundle 9/9） | ✓（静态 16/16 + 动态槽 5/5） | 未重跑（隔离 home 无真实会话数据，见 9.8） | **实测通过 129/129**（第 9.8 节） |
+| 0.3.0-rc.1 | ✓ | ✓（路由 smoke 15/15，Host 半区完整加载） | ✓（boot 12/12 + 契约/组合 30/30） | ✓（运行期 React 19 实测 11/11） | 未重跑（同上） | **实测通过 162/162**（第 9.9 节） |
 
 ## 3. 契约面清单（插件依赖什么）
 
@@ -95,6 +100,22 @@
 > `PresentedOpenOutcome`（类型层；插件不调用它）；官方卡片新增 `useContextMenu` / `contextMenuProps`，与插件无关；
 > （c）`@deepseek-ai/dsh-fs` 的 `FileSystem` 抽象类新增 `patchText` / `deleteFile` / `moveFile` 与两个错误码（纯加法），
 > 插件用到的 `resolve` / `stat` / `readByteRange` 签名未变；`session-query`、`workspace-files`、`ui-slots`、`ui-chat` 契约文件零改动。
+>
+> **0.2.2-rc.3 → rc.5 增量（实测）**：C1–C10 均无变化：契约路径 diff 只有 11 个 `package.json` 版本号行；
+> 全量 93 个变更文件中 91 个为版本号/文档/测试，剩余 2 个为与插件无关的 web-search 客户端源码
+> （`WebSearchCard.tsx` / `locales.ts`）。对 `turnTail` / `deliverables.file.actions` / `actionUrl` /
+> `/api/download.button` / 图标链 / `readByteRange` 的全 diff 关键词检索零命中；list 子槽、坐标三元组
+> `(sessionId, seq, index)` 与 5 个 `…OutlineRegular` 图标均未变，插件 `lib/` 无需改动。
+>
+> **0.2.2-rc.5 → 0.3.0-rc.1 增量（实测）**：跨主版本，但 C1–C10 仍无破坏性变化，插件 `lib/` 无需改动——
+> （a）`ui-slots` / `ui-primitives` / `ui-dockkit` 改为带 `immediately: true` 的动态插件包，包根在 Node 中是空 Host 入口；
+> 浏览器 `require('<包名>')` 仍与 `<包名>/client` 等价（rc.1 的 `packages/client/modules` 保留 `stripClientSuffix`），
+> 插件清单的 `dsh.client.inject` 与 `require('@deepseek-ai/dsh-client-ui-primitives')` 均照常工作；
+> （b）客户端运行时升级到 React 19，插件只用 `createElement` / `Fragment` / `useState` / `useEffect` / `useRef`，无移除 API 依赖；
+> （c）Slot 新增必需的 `useTheme` 标准 prop，插件不渲染嵌套 slot、不读 `useTheme`，不受影响；
+> （d）list slot 输出包进 `[data-slot-item]` 行根（`display: contents`），插件的 48 个 `.ddb-*` 选择器不含 `>` / `+` / `~`，不受影响；
+> （e）`deliverables.file.actions`（list、session 作用域）、`ctx.slots.snapshot()` 节点形状与 `…OutlineRegular` 图标均未变。
+> 唯一可选跟进：把注入写法改为推荐的 `@deepseek-ai/dsh-client-ui-primitives/client`（非必需）。
 
 **按线核对过的事实**
 
@@ -426,6 +447,48 @@ rc.3 / rc.4 未逐层实测，但契约面与 rc.5 同源（V31）且图标矩�
 > `session.v4.jsonl.zstd` 原样拷进隔离 home 的 `sessions/` 同名目录，让 0.2.2 实例读到真实 durable 事件，
 > 再用 `(sessionId, seq, index)` 调 `/api/download.button`。这一步覆盖了 `sessionQuery.readEvent` →
 > `workspaceFiles.stat`（绝对路径）→ `fs.resolve/stat/readByteRange` 的真实 Host 链路。
+
+### 9.8 0.2.2-rc.5（tag `dsh-v0.2.2-rc.5` = `9c2670d3bc`，npm `latest` / `next`）
+
+被测对象：`lib/client.js` / `lib/index.js` v0.1.8（`0.1.x` 分支）。被测 DSH：兼容性专用工作树
+`/home/liumenghan/deepseek-harness-test`（tag `dsh-v0.2.2-rc.5`）；隔离 `DSH_HOME` + 端口 3236，
+生产 checkout 与 3080 服务全程未触碰。
+
+| # | 验证项 | 手段 | 结果 |
+|---|---|---|---|
+| V46 | 契约增量 | `git diff dsh-v0.2.2-rc.3..dsh-v0.2.2-rc.5 --` 契约路径 | ✅ 无断点：仅 11 个 `package.json` 版本号行，契约 token 全 diff 零命中 |
+| V47 | 静态契约探针 | 读 rc.5 构建产物（list 子槽 / `actionUrl` / 坐标 / 图标 / 适配器顺序） | ✅ **16/16** |
+| V48 | 动态 SlotCore | rc.5 真 `ui-slots/lib`（list 收 `{id}`、拒 chain、适配器选中子槽） | ✅ **5/5** |
+| V49 | L0 | `npm test`（v0.1.8） | ✅ **92/92** |
+| V50 | 安装与组合 | 隔离 home `dsh plugin --profile web add` + `--dump-config` | ✅ `dsh-save-button 0.1.8 <- link:`；配置末尾 `# == dsh-save-button` |
+| V51 | 真机 boot + bundle | 隔离 GUI（`:3236`）：boot `release.version=0.2.2-rc.5`，entries 含 `dsh-save-button`；bundle GET 200、36 980 B、含 `deliverables.file.actions` 4 次、与 `lib/client.js` 逐字节一致 | ✅ **9/9** |
+| V52 | Host 路由 smoke | 匿名 401、缺坐标/负 seq 400、未知会话 404 | ✅ **7/7** |
+
+**0.2.2-rc.5 结论**：C1–C10 契约无变化，`fileActions017` 适配器无需改动，共 **129/129** 项检查通过。
+未重跑带真实 `deliverables/presented` 会话数据的完整下载 E2E（隔离 home 没有真实会话，且不在本次范围）；
+该链路已在 9.7 节 rc.1 上以真实会话数据验证，rc.3→rc.5 契约未变。
+
+### 9.9 0.3.0-rc.1（tag `dsh-v0.3.0-rc.1` = `bb6cdc3826`，npm `next`）
+
+被测对象：`lib/client.js` / `lib/index.js` v0.1.9（与 0.1.8 逐字节相同，仅 `package.json` 版本号变化）。
+被测 DSH：兼容性专用工作树 `/home/liumenghan/deepseek-harness-test`（tag `dsh-v0.3.0-rc.1`）；
+隔离 `DSH_HOME` + 端口 3241。
+**运行时前置**：0.3.0 要求 Node ≥ 24.22.3（本机系统 Node 为 24.21.0，验证使用隔离的 Node 24.24.0）。
+生产 checkout 与 3080 服务全程未触碰。
+
+| # | 验证项 | 手段 | 结果 |
+|---|---|---|---|
+| V53 | L0 | `npm test`（Node 24.24.0） | ✅ **92/92**（26 suites） |
+| V54 | 契约 + 组合 | 读 rc.1 构建产物（list 子槽 / `actionUrl` / 坐标三元组 / 5 个图标 / 适配器顺序 / `snapshot` 节点形状），再用 rc.1 真 `ui-slots/lib/client.js` 的 `SlotCore` 执行 `apply()`（注册、locale、样式注入） | ✅ **30/30** |
+| V55 | 安装与组合 | 隔离 home `dsh plugin --profile web add` + `--dump-config` | ✅ profile 内 `dsh-save-button@0.1.9`（`link:`）；配置末尾 `# == dsh-save-button` / `- id: download-button` |
+| V56 | 真机 boot + bundle | 隔离 GUI（`:3241`）：`release.version="0.3.0-rc.1"`、commit `bb6cdc3`、**94** 个 entries；`ui-slots` / `ui-primitives` / `ui-dockkit` 均带 `immediately: true`；插件 bundle GET 200、**36 980 B**（`lib/client.js` 36 908 B + 72 B sourceMappingURL）、与源码逐字节一致、含 `deliverables.file.actions` 4 次 | ✅ **12/12** |
+| V57 | Host 路由 smoke | 匿名 401（含 `/api/nonexistent`）、缺/空 `sessionId` 400、缺/负/非数字坐标 400、未知会话 404、HEAD/POST 404、`path=` 400 | ✅ **15/15** |
+| V58 | 运行期客户端 | 用 rc.1 实际下发的 ui-primitives 组合（1 653 667 B）核对 5 个 `…OutlineRegular` 图标，并在 React 19.3.1 下用 `react-dom/server` 渲染真实图标与插件按钮 | ✅ **11/11** |
+
+**0.3.0-rc.1 结论**：跨主版本的破坏性变更（React 19、`immediately` 动态 ui-* 包、必需 `useTheme`、list 行根 DOM）
+均不影响本插件，C1–C10 契约无变化，共 **162/162** 项检查通过，**无需改码**。
+未重跑带真实 `deliverables/presented` 会话数据的下载字节 E2E（隔离 home 无真实会话）与真实浏览器 DOM E2E（本机无无头浏览器）；
+该链路已在 9.7 节以真实会话数据验证，本次契约面未变。
 
 ## 10. 换线操作手册
 

@@ -28,7 +28,7 @@ doc/                                  本目录：架构与决策、兼容性、
 ## 2. 跑测试
 
 ```sh
-npm test        # L0：node --test，Node ≥ 22，无第三方依赖（当前 85 条断言全绿）
+npm test        # L0：node --test，Node ≥ 22，无第三方依赖（当前 92 条断言全绿）
 ```
 
 静态契约探针（无需安装任何版本，直接读 registry/发布物与 `lib/client.js`）：
@@ -72,7 +72,7 @@ node .script/compat/probe-icons-matrix.mjs  # 全部 RC tag 的图标矩阵（10
 
 ## 5. 发布前检查清单
 
-- [ ] `npm test` 全绿（85 条）。
+- [ ] `npm test` 全绿（92 条）。
 - [ ] 两个静态探针退出码 0；图标矩阵覆盖到最新 RC tag。
 - [ ] 兼容性工作树切到 latest 与 next 两个 RC，各跑一次真机规格（`vitest run --config .script/verify/vitest.verify.config.ts`）。
 - [ ] `dsh plugin --profile web add <本目录>` + `dsh --profile web --dump-config | grep download-button` 通过。
@@ -88,29 +88,29 @@ node .script/compat/probe-icons-matrix.mjs  # 全部 RC tag 的图标矩阵（10
 git status --short
 
 # 1. 改版本号（唯一真源：package.json "version"）
-#    本次为 0.1.4 -> 0.1.5
+#    本次为 0.1.8 -> 0.1.9
 
 # 2. 本地门禁
-npm test                                   # L0 85/85
+npm test                                   # L0 92/92
 node .script/compat/probe-017.mjs
 node .script/compat/probe-icons-matrix.mjs # 覆盖到最新 RC tag
 npm pack --dry-run                         # 核对 files：lib/ + cordis.patch.yml + doc/ + README + LICENSE
 #    兼容性工作树切到 latest/next（当前 0.2.0-rc.2）跑真机规格，见 §2 与 compatibility.md §10
 
 # 3. 提交（文档/功能一条，版本一条也可）
-git add -A && git commit -m "docs: add 0.2.0-rc.* support; release v0.1.5"
+git add -A && git commit -m "docs: add 0.3.0-rc.1 support; release v0.1.9"
 
 # 4. 打带注释的 tag，推 main 与 tag
-git tag -a v0.1.5 -m "chore: release v0.1.5"
+git tag -a v0.1.9 -m "chore: release v0.1.9"
 git push origin main
-git push origin v0.1.5
+git push origin v0.1.9
 ```
 
 CI 在 tag 上先 `npm test`，再 `npm publish --access public --provenance`。发版后核对：
 
 ```sh
-npm view dsh-save-button version            # 应为 0.1.5
-dsh plugin --profile web add dsh-save-button@0.1.5
+npm view dsh-save-button version            # 应为 0.1.9
+dsh plugin --profile web add dsh-save-button@0.1.9
 dsh --profile web --dump-config | grep download-button
 ```
 
