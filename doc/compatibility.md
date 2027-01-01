@@ -18,9 +18,11 @@
 | 0.2.0-rc.1 / rc.2 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 实测 **12/12**） |
 | 0.2.1-rc.1 … rc.5 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 / rc.5 实测 **13/13**） |
 | 0.2.2-rc.1 … rc.5 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 实测 **13/13** + 真机下载 E2E；rc.5 实测 **129/129**，rc.3→rc.5 契约无变化） |
-| 0.3.0-rc.1 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 实测 **162/162**；跨主版本，React 19 与 `immediately` 动态 ui-* 包均无需改码，见 9.9） |
+| 0.3.0-rc.1 / rc.2 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 / rc.2 各实测 **162/162**；跨主版本，React 19 与 `immediately` 动态 ui-* 包均无需改码，见 9.9 / 9.10） |
+| 0.4.0-rc.2 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（v0.1.10 实测 **95/95 L0 + 10/10 真 Host E2E + 18/18 真机路由**；Host 半区适配 `scopeOf` + `WorkspaceLocation`，见 9.11） |
 
 - 两条适配器线（0.1.5 的 chain / 0.1.7 起的 list）各有专属适配器，且**各自在真机 registry + 生产渲染器上被验证**（第 9 节 V1–V58）。
+- 0.4.0 的断点在 Host 侧 `workspaceFiles.stat` 契约（`WorkspaceFileScope.roots` + `WorkspaceLocation`），已按运行时 `scopeOf` 能力探测在插件 Host 半区兼容，客户端 `lib/client.js` 无需改码。
 - 下界是 **0.1.5-rc.1**（见第 4 节 RC-03）。
 - 插件**不修改任何官方文件**；未认领的回合官方渲染原样。
 
@@ -30,8 +32,9 @@
 
 | 通道 | 版本 | 说明 |
 |---|---|---|
-| latest | 0.2.2-rc.5 | stable 通道，必须测（rc.5 已验线，见 9.8） |
-| next | 0.3.0-rc.1 | 下一版通道，必须测（rc.1 已验线，见 9.9） |
+| latest | 0.4.0-rc.2 | stable 通道，必须测（rc.2 已验线，见 9.11） |
+| next | 0.4.0-rc.2 | 下一版通道，必须测（rc.2 已验线，见 9.11） |
+| — | 0.3.0-rc.3 / rc.4 / rc.5 | 0.3.0 线中继版本（未逐版实测） |
 | — | 0.3.0-alpha.1 | 0.3.0 线 alpha（不进矩阵，仅历史事实；Node 下限升至 24.22.3） |
 | — | 0.2.2-alpha.2 / alpha.3 | 0.2.2 线 alpha（不进矩阵，仅历史事实） |
 | — | 0.2.1-rc.3 / rc.4 | 0.2.1 线中继版本，契约同 rc.5（图标矩阵实测） |
@@ -68,6 +71,8 @@
 | 0.2.2-rc.2 / rc.3 / rc.4 | ✓ | ✓（同 rc.5 契约） | ✓（同 rc.5 契约） | ✓（同 rc.5 契约） | 未逐版重跑 | **应通过**（rc.3→rc.5 契约零变化） |
 | 0.2.2-rc.5 | ✓ | ✓（smoke 7/7） | ✓（bundle 9/9） | ✓（静态 16/16 + 动态槽 5/5） | 未重跑（隔离 home 无真实会话数据，见 9.8） | **实测通过 129/129**（第 9.8 节） |
 | 0.3.0-rc.1 | ✓ | ✓（路由 smoke 15/15，Host 半区完整加载） | ✓（boot 12/12 + 契约/组合 30/30） | ✓（运行期 React 19 实测 11/11） | 未重跑（同上） | **实测通过 162/162**（第 9.9 节） |
+| 0.3.0-rc.2 | ✓ | ✓（路由 smoke 24/24） | ✓（boot 14/14 + 静态 30/30 + 组合 2/2） | ✓ | 未重跑（同上） | **实测通过 162/162**（第 9.10 节） |
+| 0.4.0-rc.2 | ✓ | ✓（真 Host 栈 10/10 + 静态探针 C6–C8） | ✓（boot 97 entries + bundle 36 980 B） | ✓（官方卡片注入子槽） | ✓（真机 18/18：73 KB / 131 MB 字节一致） | **实测通过**（v0.1.10，第 9.11 节） |
 
 ## 3. 契约面清单（插件依赖什么）
 
@@ -116,6 +121,11 @@
 > （d）list slot 输出包进 `[data-slot-item]` 行根（`display: contents`），插件的 48 个 `.ddb-*` 选择器不含 `>` / `+` / `~`，不受影响；
 > （e）`deliverables.file.actions`（list、session 作用域）、`ctx.slots.snapshot()` 节点形状与 `…OutlineRegular` 图标均未变。
 > 唯一可选跟进：把注入写法改为推荐的 `@deepseek-ai/dsh-client-ui-primitives/client`（非必需）。
+>
+> **0.3.0-rc.2 → 0.4.0-rc.2 增量（实测）**：客户端 C6–C8 不变（`turnTail` 仍 list、子槽 `deliverables.file.actions` 仍带 `actionUrl`、5 个 `…OutlineRegular` 图标仍在）。Host 侧 C3 发生**破坏性变化**（v0.4.0 升级指南 `explicit-hostid-workspace-files`）：
+> `WorkspaceFileScope` 去掉 `workspaceRoot` 改为 `roots: [{host, rootDir}]`，新增 `scopeOf(sessionId)`，全部 `workspaceFiles` RPC 改为 `(scope, { path, hostId? }, signal)` 且要求绝对路径；
+> `/api/present.open` 同步改用 `scopeOf` + `resolve(local.rootDir, file.path)`，并对 host 错误返回 409。
+> 插件在 `lib/index.js` 按 `typeof ctx.workspaceFiles.scopeOf === 'function'` 探测，0.1.5–0.3.0 走原签名、0.4.0 走 `scopeOf` + `WorkspaceLocation`；`failureStatusOf` 新增 409 映射。**`lib/client.js` 无需改动。**
 
 **按线核对过的事实**
 
@@ -489,6 +499,44 @@ rc.3 / rc.4 未逐层实测，但契约面与 rc.5 同源（V31）且图标矩�
 均不影响本插件，C1–C10 契约无变化，共 **162/162** 项检查通过，**无需改码**。
 未重跑带真实 `deliverables/presented` 会话数据的下载字节 E2E（隔离 home 无真实会话）与真实浏览器 DOM E2E（本机无无头浏览器）；
 该链路已在 9.7 节以真实会话数据验证，本次契约面未变。
+
+### 9.10 0.3.0-rc.2（tag `dsh-v0.3.0-rc.2` = `3c8592f541`，npm `latest` + `next`）
+
+被测对象：`lib/client.js` / `lib/index.js` v0.1.9（`lib/` 与 v0.1.8 逐字节相同）。被测 DSH：兼容性专用工作树
+`/home/liumenghan/deepseek-harness-test`（tag `dsh-v0.3.0-rc.2`，构建 8/8 gates）；隔离 `DSH_HOME` + 端口 3244，
+运行时为隔离的 Node 24.24.0（0.3.0 要求 ≥ 24.22.3）。
+
+| # | 验证项 | 手段 | 结果 |
+|---|---|---|---|
+| V59 | 契约增量 | `git diff dsh-v0.3.0-rc.1..dsh-v0.3.0-rc.2 --` 契约路径 | ✅ **零变化**：216 个变更文件中仅 17 个代码文件，`ui-deliverables` 的 `presented.ts` / `changes.ts` 只改注释；`turnTail` / `deliverables.file.actions` / `snapshot` / 图标 / 路由 token 检索 0 命中 |
+| V60 | 静态契约探针 | rc.2 真构建产物（子槽 + `actionUrl`、坐标往返 + HEAD、5 条图标链、适配器顺序、真 `SlotCore.snapshot`、`apply()`） | ✅ **30/30** |
+| V61 | L0 | `npm test`（Node 24.24.0） | ✅ **92/92** |
+| V62 | 安装与组合 | 隔离 home `dsh plugin --profile web add` + `--dump-config` | ✅ `dsh-save-button 0.1.9 <- link:` |
+| V63 | 真机 boot + bundle | 隔离 GUI（`:3244`）：`release.version="0.3.0-rc.2"`、94 entries；ui-* 三包 `immediately: true`；bundle 200、**36 980 B**、含 `deliverables.file.actions` 4 次 | ✅ **14/14** |
+| V64 | Host 路由 smoke | 匿名 401、缺/空/非法坐标 400、`path=` 400、未知会话 GET/HEAD 404、POST 404 | ✅ **24/24** |
+
+**0.3.0-rc.2 结论**：rc.1→rc.2 无契约变化，共 **162/162** 项检查通过，**无需改码**。
+未重跑真实会话下载 E2E 与真实浏览器 DOM E2E（同 9.9 的两项限制）。
+
+### 9.11 0.4.0-rc.2（tag `dsh-v0.4.0-rc.2` = `29eacede0b`，npm `latest` + `next`）
+
+被测对象：`lib/client.js` v0.1.10（与 v0.1.9 逐字节相同）+ `lib/index.js` / `lib/download.js` v0.1.10（新增 `scopeOf` / `WorkspaceLocation` 能力探测）。被测 DSH：兼容性专用工作树
+`/home/liumenghan/deepseek-harness-test`（tag `dsh-v0.4.0-rc.2`，构建 **10/10 gates**，564 client artifacts）；
+隔离 `DSH_HOME` + 端口 3246，运行时为隔离的 Node 24.24.0。生产 checkout 与 3080 服务全程未触碰。
+
+| # | 验证项 | 手段 | 结果 |
+|---|---|---|---|
+| V65 | 契约增量 | `git diff dsh-v0.3.0-rc.2..dsh-v0.4.0-rc.2 --` 契约路径 + 升级指南 | ⚠️ 客户端 C6–C8 无断点；Host C3 破坏性变更（`workspaceRoot` → `roots` + `WorkspaceLocation` 绝对路径），已按 `scopeOf` 能力探测兼容 |
+| V66 | 静态契约探针 | `.script/compat/probe-017.mjs`（rc.2 真构建产物） | ✅ C6 `turnTail=list`、C7 子槽 + `actionUrl`、C7b 坐标、C8 5/5 图标链全过 |
+| V67 | L0 | `npm test`（Node 24.24.0） | ✅ **95/95**（26 suites；新增 `scopeOf`/`WorkspaceLocation`、绝对路径、409 与无 local root 用例） |
+| V68 | 真 Host 栈 E2E | 真 `LocalFileSystem` + `WorkspaceFiles` + `HostConnectionService` 驱动插件 `apply()` | ✅ **10/10**：GET/HEAD 200、中文 `filename*`、字节一致、`path=` 400、负 seq 400、未知会话 404、匿名 403 |
+| V69 | 安装与组合 | 隔离 home `dsh plugin --profile web add` + `--dump-config` | ✅ `dsh-save-button 0.1.9 <- link:`；配置末尾 `# == dsh-save-button` / `- id: download-button` |
+| V70 | 真机 boot + bundle | 隔离 GUI（`:3246`）：`release.version="0.4.0-rc.2"`、97 entries；bundle GET 200、**36 980 B**、含 `deliverables.file.actions` 4 次 | ✅ |
+| V71 | 真机 Host 路由 smoke | 匿名 401、缺/空/非法坐标 400、`path=` 400、未知会话 HEAD/GET 404 | ✅ **7/7** |
+| V72 | 真机下载 E2E（真实会话数据） | 导入 `session-3d6bc55a-…` 的 `session.v4.jsonl.zstd` 后跑 `.script/reverify-rc3/routes.sh` | ✅ **18/18**：73 399 B 与 **137 590 090 B** 两例落盘 sha256 与源文件一致；GET/HEAD 头部正确、`path=` 被忽略 |
+
+**0.4.0-rc.2 结论**：Host C3 契约断点已由能力探测消化，客户端无需改码，L0 **95/95**、真 Host 栈 **10/10**、真机路由 **18/18** 全部通过。
+未重跑真实浏览器 DOM E2E（同 9.9 的限制）。
 
 ## 10. 换线操作手册
 

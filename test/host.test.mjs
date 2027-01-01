@@ -26,6 +26,9 @@ const presentedEvent = {
  * @param options.workspaceBytes - `workspaceFiles.stat` byte size, or `false` when unreported.
  * @param options.failure - thrown by `readEvent` instead of returning an event.
  * @param options.requested - collects the paths the route resolved.
+ * @param options.modern - simulate the 0.4.0 `scopeOf` + `WorkspaceLocation` contract.
+ * @param options.scopeFailure - thrown by `scopeOf` instead of returning a scope.
+ * @param options.localRoots - roots returned by `scopeOf` in modern mode.
  */
 function hostContext({
   event = presentedEvent,
@@ -33,6 +36,9 @@ function hostContext({
   workspaceBytes = source.byteLength,
   failure,
   requested = [],
+  modern = false,
+  scopeFailure,
+  localRoots = [{ host: { kind: 'local' }, rootDir: '/home/me/hex-howitzer' }],
 } = {}) {
   const routes = []
   const ctx = {
@@ -45,10 +51,17 @@ function hostContext({
       },
     },
     workspaceFiles: {
-      stat: async (scope, path) => {
-        requested.push({ scope, path })
+      ...modern ? {
+        scopeOf: async () => {
+          if (scopeFailure !== undefined) throw scopeFailure
+          return { sessionId: 'session-1', roots: localRoots }
+        },
+      } : {},
+      stat: async (scope, target) => {
+        const path = typeof target === 'string' ? target : target.path
+        requested.push({ scope, target })
         return {
-          absolutePath: `/home/me/hex-howitzer/${path}`,
+          absolutePath: `/home/me/hex-howitzer/${path.replace(/^\/home\/me\/hex-howitzer\//, '')}`,
           version: 'v1',
           ...typeof workspaceBytes === 'number' ? { bytes: workspaceBytes } : {},
         }
@@ -104,8 +117,30 @@ describe('serving a declared delivery', () => {
     assert.deepEqual(Buffer.from(await response.arrayBuffer()), source)
     assert.deepEqual(requested, [{
       scope: { sessionId: 'session-1', workspaceRoot: '/home/me/hex-howitzer' },
-      path: 'build/HexHowitzer-windows-x86_64.zip',
+      target: 'build/HexHowitzer-windows-x86_64.zip',
     }])
+  })
+
+  it('streams through the 0.4.0 scopeOf + WorkspaceLocation contract', async () => {
+    const { route, requested } = hostContext({ modern: true })
+    const response = await call(route, 'sessionId=session-1&seq=7&index=0')
+    assert.equal(response.status, 200)
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), source)
+    assert.deepEqual(requested, [{
+      scope: {
+        sessionId: 'session-1',
+        roots: [{ host: { kind: 'local' }, rootDir: '/home/me/hex-howitzer' }],
+      },
+      target: { path: '/home/me/hex-howitzer/build/HexHowitzer-windows-x86_64.zip' },
+    }])
+  })
+
+  it('keeps absolute declared paths absolute on the 0.4.0 contract', async () => {
+    const absolute = presentedEvent.data.files[0].path
+    const event = { type: 'deliverables/presented', data: { turn: 3, files: [{ path: `/home/me/hex-howitzer/${absolute}` }] } }
+    const { route, requested } = hostContext({ event, modern: true })
+    assert.equal((await call(route, 'sessionId=session-1&seq=7&index=0')).status, 200)
+    assert.deepEqual(requested[0].target, { path: `/home/me/hex-howitzer/${absolute}` })
   })
 
   it('answers HEAD with the same headers and no body', async () => {
@@ -174,5 +209,19 @@ describe('refusals', () => {
     assert.equal((await call(outside.route, 'sessionId=s&seq=7&index=0')).status, 422)
     const broken = hostContext({ failure: new Error('boom') })
     assert.equal((await call(broken.route, 'sessionId=s&seq=7&index=0')).status, 500)
+    const hostUnavailable = hostContext({
+      scopeFailure: Object.assign(new Error('host unavailable'), { code: 'workspace-file/host-unavailable' }),
+      modern: true,
+    })
+    assert.equal((await call(hostUnavailable.route, 'sessionId=s&seq=7&index=0')).status, 409)
+  })
+
+  it('409s on the 0.4.0 contract when the Session has no local root', async () => {
+    const remote = hostContext({
+      modern: true,
+      localRoots: [{ host: { kind: 'exec-host', id: 'ssh-1' }, rootDir: '/remote/work' }],
+    })
+    assert.equal((await call(remote.route, 'sessionId=session-1&seq=7&index=0')).status, 409)
+    assert.deepEqual(remote.requested, [])
   })
 })

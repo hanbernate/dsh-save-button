@@ -88,29 +88,29 @@ node .script/compat/probe-icons-matrix.mjs  # 全部 RC tag 的图标矩阵（10
 git status --short
 
 # 1. 改版本号（唯一真源：package.json "version"）
-#    本次为 0.1.8 -> 0.1.9
+#    本次为 0.1.9 -> 0.1.10
 
 # 2. 本地门禁
-npm test                                   # L0 92/92
+npm test                                   # L0 95/95
 node .script/compat/probe-017.mjs
 node .script/compat/probe-icons-matrix.mjs # 覆盖到最新 RC tag
 npm pack --dry-run                         # 核对 files：lib/ + cordis.patch.yml + doc/ + README + LICENSE
-#    兼容性工作树切到 latest/next（当前 0.2.0-rc.2）跑真机规格，见 §2 与 compatibility.md §10
+#    兼容性工作树切到 latest/next（当前 0.4.0-rc.2）跑真机规格，见 §2 与 compatibility.md §10
 
 # 3. 提交（文档/功能一条，版本一条也可）
-git add -A && git commit -m "docs: add 0.3.0-rc.1 support; release v0.1.9"
+git add -A && git commit -m "feat: support DSH 0.4.0-rc.2 workspaceFiles scope; release v0.1.10"
 
 # 4. 打带注释的 tag，推 main 与 tag
-git tag -a v0.1.9 -m "chore: release v0.1.9"
-git push origin main
-git push origin v0.1.9
+git tag -a v0.1.10 -m "chore: release v0.1.10"
+git push origin 0.1.x
+git push origin v0.1.10
 ```
 
 CI 在 tag 上先 `npm test`，再 `npm publish --access public --provenance`。发版后核对：
 
 ```sh
-npm view dsh-save-button version            # 应为 0.1.9
-dsh plugin --profile web add dsh-save-button@0.1.9
+npm view dsh-save-button version            # 应为 0.1.10
+dsh plugin --profile web add dsh-save-button@0.1.10
 dsh --profile web --dump-config | grep download-button
 ```
 
