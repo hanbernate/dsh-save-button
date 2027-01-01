@@ -14,20 +14,20 @@
 | DSH RC | `turnTail` 契约 | 集成方式（适配器） | 状态 |
 |---|---|---|---|
 | 0.1.0-rc.2 … 0.1.2-rc.1 | —（无 `present` / `workspaceFiles`） | 不适用 | **不支持**（缺服务/事件） |
-| 0.1.5-rc.1 / rc.2 / rc.3 | chain | `chain015`：`priority: -1` 认领整行，自绘卡片 | **支持**（rc.3 实测 **11/11**） |
-| 0.1.7-rc.1 / rc.2 | list | `fileActions017`：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 实测 **12/12**） |
+| 0.1.5-rc.1 / rc.2 / rc.3 | chain | `chain015`：`priority: -1` 认领整行，自绘卡片 | **即将不再支持**（目前仍兼容，rc.3 实测 **11/11**；后续版本将不再支持和兼容） |
+| 0.1.7-rc.1 / rc.2 | list | `fileActions017`：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 实测 **12/12**；**本版本线仍受支持**） |
 | 0.2.0-rc.1 / rc.2 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 实测 **12/12**） |
 | 0.2.1-rc.1 … rc.5 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 / rc.5 实测 **13/13**） |
 | 0.2.2-rc.1 … rc.5 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 实测 **13/13** + 真机下载 E2E；rc.5 实测 **129/129**，rc.3→rc.5 契约无变化） |
 | 0.3.0-rc.1 / rc.2 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 / rc.2 各实测 **162/162**；跨主版本，React 19 与 `immediately` 动态 ui-* 包均无需改码，见 9.9 / 9.10） |
-| 0.4.0-rc.2 | list | `fileActions017`（同 0.1.7） + Host `workspaceScope`（0.4.0）：官方卡片原样，注入下载按钮；`workspaceFiles` 走 `scopeOf` + `WorkspaceLocation` | **支持**（v0.1.10 实测 **95/95 L0 + 10/10 真 Host E2E + 18/18 真机路由**；重构后 **114/114 L0**，见 9.11 / 9.12） |
+| 0.4.0-rc.2 | list | `fileActions017`（同 0.1.7） + Host `workspaceScope`（0.4.0）：官方卡片原样，注入下载按钮；`workspaceFiles` 走 `scopeOf` + `WorkspaceLocation` | **支持**（v0.2.0 实测 **95/95 L0 + 10/10 真 Host E2E + 18/18 真机路由**；重构后 **114/114 L0**，见 9.11 / 9.12） |
 
 - 适配器层收敛所有版本兼容：客户端在 `lib/client.adapters.js`（chain015 / fileActions017 + 图标代际），Host 在
   `lib/host.adapters.js`（workspaceRoot / workspaceScope）。两条客户端适配器线各自在真机 registry + 生产渲染器上
   被验证（第 9 节 V1–V77）。
 - 0.4.0 的断点在 Host 侧 `workspaceFiles.stat` 契约（`WorkspaceFileScope.roots` + `WorkspaceLocation`），由 Host
   适配器按运行时 `scopeOf` 能力探测兼容；客户端 slot 契约未变，只是把客户端兼容代码抽成独立 chunk。
-- 下界是 **0.1.5-rc.1**（见第 4 节 RC-03）。
+- 下界是 **0.1.5-rc.1**（见第 4 节 RC-03）。**从插件 v0.2.0 起，DSH 0.1.7 以下的版本（0.1.5-rc.\* 及更早）已声明为即将不再支持和兼容**：当前仍保持兼容，但后续版本可能移除对应适配器；**0.1.7-rc.\* 仍受支持**。
 - 插件**不修改任何官方文件**；未认领的回合官方渲染原样。
 
 ## 2. 支持矩阵与基线
@@ -76,7 +76,7 @@
 | 0.2.2-rc.5 | ✓ | ✓（smoke 7/7） | ✓（bundle 9/9） | ✓（静态 16/16 + 动态槽 5/5） | 未重跑（隔离 home 无真实会话数据，见 9.8） | **实测通过 129/129**（第 9.8 节） |
 | 0.3.0-rc.1 | ✓ | ✓（路由 smoke 15/15，Host 半区完整加载） | ✓（boot 12/12 + 契约/组合 30/30） | ✓（运行期 React 19 实测 11/11） | 未重跑（同上） | **实测通过 162/162**（第 9.9 节） |
 | 0.3.0-rc.2 | ✓ | ✓（路由 smoke 24/24） | ✓（boot 14/14 + 静态 30/30 + 组合 2/2） | ✓ | 未重跑（同上） | **实测通过 162/162**（第 9.10 节） |
-| 0.4.0-rc.2 | ✓ | ✓（真 Host 栈 10/10 + 静态探针 C6–C8） | ✓（boot 97 entries + bundle 36 980 B） | ✓（官方卡片注入子槽） | ✓（真机 18/18：73 KB / 131 MB 字节一致） | **实测通过**（v0.1.10，第 9.11 节） |
+| 0.4.0-rc.2 | ✓ | ✓（真 Host 栈 10/10 + 静态探针 C6–C8） | ✓（boot 97 entries + bundle 36 980 B） | ✓（官方卡片注入子槽） | ✓（真机 18/18：73 KB / 131 MB 字节一致） | **实测通过**（v0.2.0，第 9.11 节） |
 
 ## 3. 契约面清单（插件依赖什么）
 

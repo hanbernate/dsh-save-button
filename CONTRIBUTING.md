@@ -7,8 +7,9 @@ Thanks for helping improve dsh-save-button. Install and usage live in the
 
 - `main` is the **trunk**; `0.1.x` is the **current maintenance / release line** — every
   `v0.1.x` tag is cut from `0.1.x`.
-- **Open your PR against `0.1.x`, not `main`.** When creating the PR, check the base
-  branch selector under the title and make sure it says `0.1.x`.
+- **Open your PR against `0.1.x`, not `main`** for 0.1.x maintenance fixes. New work
+  (e.g. the v0.2.0 adapter-layer changes and the deprecation of DSH 0.1.7 and older) lands
+  on the `0.2.x` branch.
 - Both branches currently point at the same commit. If you are unsure which branch a
   change belongs to, open an issue first.
 

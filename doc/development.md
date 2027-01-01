@@ -101,7 +101,7 @@ node .script/compat/probe-icons-matrix.mjs  # 全部 RC tag 的图标矩阵（10
 git status --short
 
 # 1. 改版本号（唯一真源：package.json "version"）
-#    本次为 0.1.9 -> 0.1.10
+#    本次为 0.1.10 -> 0.2.0（0.2.x 分支）
 
 # 2. 本地门禁
 npm test                                   # L0 114/114
@@ -111,19 +111,19 @@ npm pack --dry-run                         # 核对 files：lib/ + cordis.patch.
 #    兼容性工作树切到 latest/next（当前 0.4.0-rc.2）跑真机规格，见 §2 与 compatibility.md §10
 
 # 3. 提交（文档/功能一条，版本一条也可）
-git add -A && git commit -m "feat: support DSH 0.4.0-rc.2 workspaceFiles scope; release v0.1.10"
+git add -A && git commit -m "chore: release v0.2.0"
 
 # 4. 打带注释的 tag，推 main 与 tag
-git tag -a v0.1.10 -m "chore: release v0.1.10"
-git push origin 0.1.x
-git push origin v0.1.10
+git tag -a v0.2.0 -m "chore: release v0.2.0"
+git push origin 0.2.x
+git push origin v0.2.0
 ```
 
 CI 在 tag 上先 `npm test`，再 `npm publish --access public --provenance`。发版后核对：
 
 ```sh
-npm view dsh-save-button version            # 应为 0.1.10
-dsh plugin --profile web add dsh-save-button@0.1.10
+npm view dsh-save-button version            # 应为 0.2.0
+dsh plugin --profile web add dsh-save-button@0.2.0
 dsh --profile web --dump-config | grep download-button
 ```
 
