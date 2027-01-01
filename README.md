@@ -110,7 +110,7 @@ type checks, and chunked reads all happen in the Host half. See
 | 0.2.1-rc.1 … rc.5 | list | same as 0.1.7: official card untouched; injects a Download button into `deliverables.file.actions` | supported (rc.2 / rc.5 verified 13/13) |
 | 0.2.2-rc.1 … rc.5 | list | same as 0.1.7: official card untouched; injects a Download button into `deliverables.file.actions` | supported (rc.1 verified 13/13 + real-Host download E2E; rc.5 verified 129/129) |
 | 0.3.0-rc.1 / rc.2 | list | same as 0.1.7: official card untouched; injects a Download button into `deliverables.file.actions` | supported (rc.1 / rc.2 verified 162/162 each; React 19 + dynamic `immediately` ui-* packages need no code change) |
-| 0.4.0-rc.2 | list | same as 0.1.7: official card untouched; injects a Download button into `deliverables.file.actions` | supported (v0.1.10: Host half adapts to `scopeOf` + `WorkspaceLocation`; after adapter extraction 103/103 L0 + real-Host 73 KB / 131 MB download E2E) |
+| 0.4.0-rc.2 | list | same as 0.1.7: official card untouched; injects a Download button into `deliverables.file.actions` | supported (v0.1.10: Host half adapts to `scopeOf` + `WorkspaceLocation`; after adapter extraction 114/114 L0 + real-Host 73 KB / 131 MB download E2E) |
 
 > At init time the plugin picks its adapter from what the runtime **actually declares** — a client plugin cannot
 > read the DSH version — so one installation works on every supported line. The contract list, test layers, itemized

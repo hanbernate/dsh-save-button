@@ -233,7 +233,8 @@ Connection 的共享 `/api` 通道上，自动继承与其它 Host 路由相同�
 - 主流程用例（`test/client.test.mjs`）用**最新 RC**（当前 0.1.7 的 `fileActions017`）的适配器。
 - 每个适配器另有专属测试类：`test/adapter-file-actions-017.test.mjs`、`test/adapter-chain-015.test.mjs`。
 - 选择器与图标解析单独成类（`test/select-adapter.test.mjs`），共享桩放在 `test/client-harness.mjs`。
-- Host 契约适配器由 `test/host-adapters.test.mjs` 直接测选择与两条 `workspaceFiles.stat` 路径，
+- Host 契约适配器按代际拆分：`test/adapter-workspace-040.test.mjs` 固定 0.4.0 的 `scopeOf` 路径，
+  `test/host-adapters.test.mjs` 固定选择逻辑与 0.1.5–0.3.0 的 `workspaceRoot` 路径，
   `test/host.test.mjs` 覆盖路由端到端。
 
 理由：主流程只测一条真实路径（避免「两条线都只测了一半」），适配器差异由专属类固定；选择逻辑必须能被

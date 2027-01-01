@@ -19,8 +19,9 @@ test/client-harness.mjs              共享桩：bundle 装载、两代 primitiv
 test/client.test.mjs                 主流程（走最新 RC 适配器：0.1.7 的 per-file action list）
 test/adapter-file-actions-017.test.mjs  0.1.7-rc.* 适配器专属（子 slot 注册、坐标、按钮与下载手势）
 test/adapter-chain-015.test.mjs       0.1.5-rc.* 适配器专属（chain 认领、整行卡片、chips、折叠）
+test/adapter-workspace-040.test.mjs   0.4.0-rc.* 适配器专属（scopeOf、本地 root、绝对路径、404/409）
 test/select-adapter.test.mjs          选择器与图标解析（声明树探测、适配器优先级、三代图标名）
-test/host-adapters.test.mjs           Host 适配器选择与 workspaceFiles 两种契约
+test/host-adapters.test.mjs           Host 适配器选择与 0.1.5–0.3.0 workspaceFiles 契约
 test/download.test.mjs                Host 纯函数与流行为
 test/host.test.mjs                    Host 路由端到端（伪 Cordis 上下文，含「不接受 path」断言）
 test/package.test.mjs                 清单/补丁/模块请求守卫
@@ -31,7 +32,7 @@ doc/                                  本目录：架构与决策、兼容性、
 ## 2. 跑测试
 
 ```sh
-npm test        # L0：node --test，Node ≥ 22，无第三方依赖（当前 103 条断言全绿）
+npm test        # L0：node --test，Node ≥ 22，无第三方依赖（当前 114 条断言全绿）
 ```
 
 静态契约探针（无需安装任何版本，直接读 registry/发布物与 `lib/client.adapters.js`）：
@@ -76,7 +77,7 @@ node .script/compat/probe-icons-matrix.mjs  # 全部 RC tag 的图标矩阵（10
 2. **Host**：在 `lib/host.adapters.js` 写一个 `{ id, accepts(ctx), stat(ctx, request) }`，用运行时服务形状
    做正向探测；加进 `hostAdapters`（新契约在前）。
 3. 客户端加专属测试类 `test/adapter-<name>.test.mjs`，并补声明树/优先级用例；Host 补
-   `test/host-adapters.test.mjs` / `test/host.test.mjs` 用例。
+   `test/adapter-workspace-040.test.mjs` / `test/host-adapters.test.mjs` / `test/host.test.mjs` 用例。
 4. 若新增包内 chunk，同时更新 `test/client-harness.mjs`（模拟 `deps` 与 chunk require）与
    `test/package.test.mjs`（入口声明、chunk 文件存在）。
 5. 在兼容性工作树上换到该世代的 tag，补一份真机 spec（或扩展现有 spec）与
@@ -84,7 +85,7 @@ node .script/compat/probe-icons-matrix.mjs  # 全部 RC tag 的图标矩阵（10
 
 ## 5. 发布前检查清单
 
-- [ ] `npm test` 全绿（103 条）。
+- [ ] `npm test` 全绿（114 条）。
 - [ ] 两个静态探针退出码 0；图标矩阵覆盖到最新 RC tag。
 - [ ] 兼容性工作树切到 latest 与 next 两个 RC，各跑一次真机规格（`vitest run --config .script/verify/vitest.verify.config.ts`）。
 - [ ] `dsh plugin --profile web add <本目录>` + `dsh --profile web --dump-config | grep download-button` 通过。
@@ -103,7 +104,7 @@ git status --short
 #    本次为 0.1.9 -> 0.1.10
 
 # 2. 本地门禁
-npm test                                   # L0 103/103
+npm test                                   # L0 114/114
 node .script/compat/probe-017.mjs
 node .script/compat/probe-icons-matrix.mjs # 覆盖到最新 RC tag
 npm pack --dry-run                         # 核对 files：lib/ + cordis.patch.yml + doc/ + README + LICENSE

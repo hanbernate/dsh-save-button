@@ -20,7 +20,7 @@
 | 0.2.1-rc.1 … rc.5 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 / rc.5 实测 **13/13**） |
 | 0.2.2-rc.1 … rc.5 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 实测 **13/13** + 真机下载 E2E；rc.5 实测 **129/129**，rc.3→rc.5 契约无变化） |
 | 0.3.0-rc.1 / rc.2 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 / rc.2 各实测 **162/162**；跨主版本，React 19 与 `immediately` 动态 ui-* 包均无需改码，见 9.9 / 9.10） |
-| 0.4.0-rc.2 | list | `fileActions017`（同 0.1.7） + Host `workspaceScope`（0.4.0）：官方卡片原样，注入下载按钮；`workspaceFiles` 走 `scopeOf` + `WorkspaceLocation` | **支持**（v0.1.10 实测 **95/95 L0 + 10/10 真 Host E2E + 18/18 真机路由**；重构后 **103/103 L0**，见 9.11 / 9.12） |
+| 0.4.0-rc.2 | list | `fileActions017`（同 0.1.7） + Host `workspaceScope`（0.4.0）：官方卡片原样，注入下载按钮；`workspaceFiles` 走 `scopeOf` + `WorkspaceLocation` | **支持**（v0.1.10 实测 **95/95 L0 + 10/10 真 Host E2E + 18/18 真机路由**；重构后 **114/114 L0**，见 9.11 / 9.12） |
 
 - 适配器层收敛所有版本兼容：客户端在 `lib/client.adapters.js`（chain015 / fileActions017 + 图标代际），Host 在
   `lib/host.adapters.js`（workspaceRoot / workspaceScope）。两条客户端适配器线各自在真机 registry + 生产渲染器上
@@ -214,7 +214,7 @@ const IconDownload = primitives.IconDownloadOutline16 ?? primitives.IconDownload
 
 ### L0 — 静态与单元（与版本无关，先在主分支跑绿）
 
-主流程测试 + 每个适配器一个测试类，共 **103 条断言**：
+主流程测试 + 每个适配器一个测试类，共 **114 条断言**：
 
 | 文件 | 覆盖 |
 |---|---|
@@ -225,7 +225,8 @@ const IconDownload = primitives.IconDownloadOutline16 ?? primitives.IconDownload
 | `test/adapter-file-actions-017.test.mjs` | 0.1.7-rc.* 适配器专属：子 slot 注册（`id`/`locale`、无 `select`）、坐标来源、按钮与失败路径 |
 | `test/adapter-chain-015.test.mjs` | 0.1.5-rc.* 适配器专属：chain 认领（`priority: -1` + `select`）、整行卡片、chips、折叠 |
 | `test/select-adapter.test.mjs` | 选择器与图标解析：声明树探测（root/子/深层/缺失）、适配器优先级、三代图标名与「后缀不统一」守卫 |
-| `test/host-adapters.test.mjs` | Host 适配器选择（`scopeOf` 优先 / `workspaceRoot` 回退）与两种 `workspaceFiles.stat` 契约 |
+| `test/adapter-workspace-040.test.mjs` | 0.4.0-rc.* 适配器专属：`scopeOf` 选择、本地 root 解析、绝对路径、相对路径歧义、无本地 root、404/409、错误透传 |
+| `test/host-adapters.test.mjs` | Host 适配器选择（`scopeOf` 优先 / `workspaceRoot` 回退）与 0.1.5–0.3.0 的 `workspaceFiles.stat` 契约 |
 | `test/client-harness.mjs` | 共享桩（非测试文件）：入口与 adapter chunk 装载（materialize 时注入 `document.baseURI`）、两代 primitives、声明树构造、树遍历与文案 |
 
 > L0 用的是**自造桩**：桩件级通过不代表跨版本装载/渲染通过，那以 L1/L2 为准。
@@ -555,7 +556,7 @@ rc.3 / rc.4 未逐层实测，但契约面与 rc.5 同源（V31）且图标矩�
 
 | # | 验证项 | 手段 | 结果 |
 |---|---|---|---|
-| V73 | L0 | `npm test`（Node 24.24.0） | ✅ **103/103**（28 suites；新增 `test/host-adapters.test.mjs`、chunk 入口/依赖守卫、harness 模拟 chunk 预载） |
+| V73 | L0 | `npm test`（Node 24.24.0） | ✅ **114/114**（30 suites；新增 `test/adapter-workspace-040.test.mjs` 与 `test/host-adapters.test.mjs`、chunk 入口/依赖守卫、harness 模拟 chunk 预载） |
 | V74 | 真客户端模块系统 | 真 `createClientModuleSystem`：入口注册声明 `deps: ['./client.adapters.js']`，先下载并注册 chunk，再同步 `require` | ✅ 抓取顺序 = entry → chunk；导出完整（`adapters` / `selectAdapter` / `ICON_GENERATIONS` 等） |
 | V75 | 真机 boot + 入口/chunk | 隔离 GUI（`:3247`）：`release.version="0.4.0-rc.2"`；入口 `client.js` 200（33 013 B）与同包 chunk `client.adapters.js` 200（5 748 B） | ✅ chunk 注册 `chunk: 'client.adapters.js'` 与入口 `deps` 一致 |
 | V76 | 真机下载 E2E（真实会话数据） | 导入 `session-3d6bc55a-…` 后跑 `.script/reverify-rc3/routes.sh` | ✅ **18/18**：73 399 B 与 137 590 090 B 两例字节一致；Host 适配器选 `workspaceFiles.scopeOf` |

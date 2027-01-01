@@ -1,7 +1,9 @@
 /**
- * Host adapter selection: one adapter per `workspaceFiles` contract, chosen by
- * probing the service at apply time. The route integration is covered in
- * `host.test.mjs`; these tests pin the adapter boundary itself.
+ * Host adapter selection and the legacy `workspaceFiles` contract (0.1.5–0.3.0).
+ *
+ * The 0.4.0 contract has its own adapter test file (`adapter-workspace-040.test.mjs`);
+ * this file pins how the Host chooses between the two and that the old
+ * `stat({ sessionId, workspaceRoot }, path, signal)` call stays intact.
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
@@ -26,78 +28,54 @@ describe('host adapter selection', () => {
   })
 })
 
-describe('scopeOf adapter', () => {
-  it('resolves a declared path against the local root and passes a WorkspaceLocation', async () => {
+describe('the legacy workspaceRoot adapter', () => {
+  it('passes the Session cwd as workspaceRoot and the declared path as-is', async () => {
     const calls = []
     const ctx = {
       workspaceFiles: {
-        scopeOf: async (sessionId) => ({
-          sessionId,
-          roots: [{ host: { kind: 'local' }, rootDir: '/home/me/hex-howitzer' }],
-        }),
         stat: async (...args) => {
           calls.push(args)
-          return { absolutePath: '/home/me/hex-howitzer/build/app.zip', version: 'v1' }
+          return { absolutePath: '/home/me/work/build/app.zip', version: 'v1' }
         },
       },
+      sandboxPolicy: { workspaceRoot: '/home/me/fallback' },
     }
     const signal = new AbortController().signal
-    const stat = await scopeAdapter.stat(ctx, {
+    const result = await rootAdapter.stat(ctx, {
       sessionId: 'session-1',
-      session: { cwd: '/ignored' },
+      session: { cwd: '/home/me/work' },
       path: 'build/app.zip',
       signal,
     })
-    assert.equal(stat.absolutePath, '/home/me/hex-howitzer/build/app.zip')
+    assert.equal(result.absolutePath, '/home/me/work/build/app.zip')
     assert.deepEqual(calls, [[
-      { sessionId: 'session-1', roots: [{ host: { kind: 'local' }, rootDir: '/home/me/hex-howitzer' }] },
-      { path: '/home/me/hex-howitzer/build/app.zip' },
+      { sessionId: 'session-1', workspaceRoot: '/home/me/work' },
+      'build/app.zip',
       signal,
     ]])
   })
 
-  it('refuses a Session that has no local root', async () => {
+  it('falls back to the sandbox workspace root when the Session carries no cwd', async () => {
+    const calls = []
     const ctx = {
       workspaceFiles: {
-        scopeOf: async () => ({
-          sessionId: 'session-1',
-          roots: [{ host: { kind: 'exec-host', id: 'ssh-1' }, rootDir: '/remote/work' }],
-        }),
-        stat: async () => { throw new Error('must not be called') },
+        stat: async (...args) => {
+          calls.push(args)
+          return { absolutePath: '/home/me/fallback/build/app.zip', version: 'v1' }
+        },
       },
+      sandboxPolicy: { workspaceRoot: '/home/me/fallback' },
     }
-    await assert.rejects(
-      scopeAdapter.stat(ctx, {
-        sessionId: 'session-1',
-        session: { cwd: '/ignored' },
-        path: 'build/app.zip',
-        signal: new AbortController().signal,
-      }),
-      error => error.code === 'workspace-file/host-unavailable',
-    )
+    await rootAdapter.stat(ctx, {
+      sessionId: 'session-1',
+      session: {},
+      path: 'build/app.zip',
+      signal: new AbortController().signal,
+    })
+    assert.deepEqual(calls[0][0], { sessionId: 'session-1', workspaceRoot: '/home/me/fallback' })
   })
 
-  it('refuses a relative declaration when several local roots make it ambiguous', async () => {
-    const ctx = {
-      workspaceFiles: {
-        scopeOf: async () => ({
-          sessionId: 'session-1',
-          roots: [
-            { host: { kind: 'local' }, rootDir: '/home/me/one' },
-            { host: { kind: 'local' }, rootDir: '/home/me/two' },
-          ],
-        }),
-        stat: async () => { throw new Error('must not be called') },
-      },
-    }
-    await assert.rejects(
-      scopeAdapter.stat(ctx, {
-        sessionId: 'session-1',
-        session: { cwd: '/ignored' },
-        path: 'build/app.zip',
-        signal: new AbortController().signal,
-      }),
-      error => error.code === 'workspace-file/host-unavailable',
-    )
+  it('declines when the runtime has no stat contract', () => {
+    assert.equal(rootAdapter.accepts({ workspaceFiles: {} }), false)
   })
 })
