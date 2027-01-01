@@ -1,7 +1,8 @@
 # 兼容性
 
-面向维护者与发版：**支持哪些 DSH RC、依赖哪些官方契约、怎么验证**。设计动机（为什么是「两个适配器 +
-能力探测」）见 [architecture.md](architecture.md)；安装与使用见 [README](../README.zh.md)（英文版 [README.md](../README.md)）。
+面向维护者与发版：**支持哪些 DSH RC、依赖哪些官方契约、怎么验证**。设计动机（为什么是「适配器层 +
+能力探测」，以及客户端 / Host 两套适配器的边界）见 [architecture.md](architecture.md)；安装与使用见
+[README](../README.zh.md)（英文版 [README.md](../README.md)）。
 
 > 范围约定：**只测 RC 版本，不测 alpha**（alpha 只作历史事实引用，不进入矩阵）。
 > 目标 profile：Web GUI（`dsh web` / `--profile web`）。
@@ -19,10 +20,13 @@
 | 0.2.1-rc.1 … rc.5 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.2 / rc.5 实测 **13/13**） |
 | 0.2.2-rc.1 … rc.5 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 实测 **13/13** + 真机下载 E2E；rc.5 实测 **129/129**，rc.3→rc.5 契约无变化） |
 | 0.3.0-rc.1 / rc.2 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（rc.1 / rc.2 各实测 **162/162**；跨主版本，React 19 与 `immediately` 动态 ui-* 包均无需改码，见 9.9 / 9.10） |
-| 0.4.0-rc.2 | list | `fileActions017`（同 0.1.7）：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | **支持**（v0.1.10 实测 **95/95 L0 + 10/10 真 Host E2E + 18/18 真机路由**；Host 半区适配 `scopeOf` + `WorkspaceLocation`，见 9.11） |
+| 0.4.0-rc.2 | list | `fileActions017`（同 0.1.7） + Host `workspaceScope`（0.4.0）：官方卡片原样，注入下载按钮；`workspaceFiles` 走 `scopeOf` + `WorkspaceLocation` | **支持**（v0.1.10 实测 **95/95 L0 + 10/10 真 Host E2E + 18/18 真机路由**；重构后 **103/103 L0**，见 9.11 / 9.12） |
 
-- 两条适配器线（0.1.5 的 chain / 0.1.7 起的 list）各有专属适配器，且**各自在真机 registry + 生产渲染器上被验证**（第 9 节 V1–V58）。
-- 0.4.0 的断点在 Host 侧 `workspaceFiles.stat` 契约（`WorkspaceFileScope.roots` + `WorkspaceLocation`），已按运行时 `scopeOf` 能力探测在插件 Host 半区兼容，客户端 `lib/client.js` 无需改码。
+- 适配器层收敛所有版本兼容：客户端在 `lib/client.adapters.js`（chain015 / fileActions017 + 图标代际），Host 在
+  `lib/host.adapters.js`（workspaceRoot / workspaceScope）。两条客户端适配器线各自在真机 registry + 生产渲染器上
+  被验证（第 9 节 V1–V77）。
+- 0.4.0 的断点在 Host 侧 `workspaceFiles.stat` 契约（`WorkspaceFileScope.roots` + `WorkspaceLocation`），由 Host
+  适配器按运行时 `scopeOf` 能力探测兼容；客户端 slot 契约未变，只是把客户端兼容代码抽成独立 chunk。
 - 下界是 **0.1.5-rc.1**（见第 4 节 RC-03）。
 - 插件**不修改任何官方文件**；未认领的回合官方渲染原样。
 
@@ -80,7 +84,7 @@
 |---|---|---|---|---|
 | C1 | `ctx.connection.fetch.register({path, methods, requestBody, fetch})` | `@deepseek-ai/dsh-client-connection` | `lib/index.js` 注册 `/api/download.button` | **稳定** |
 | C2 | `ctx.sessionQuery.readEvent({sessionId,seq,before,after}, signal) → {target, session.cwd}` | `@deepseek-ai/dsh-session-query` | 取 durable 事件 | **稳定** |
-| C3 | `ctx.workspaceFiles.stat({sessionId, workspaceRoot}, path, signal) → {absolutePath, version, bytes?}` | `@deepseek-ai/dsh-api-workspace-files` | 解析声明路径 | **稳定** |
+| C3 | `ctx.workspaceFiles.stat` → `{absolutePath, version, bytes?}`；0.1.5–0.3.0 `({sessionId, workspaceRoot}, path, signal)`，0.4.0 `scopeOf(sessionId)` + `(scope, {path, hostId?}, signal)` | `@deepseek-ai/dsh-api-workspace-files` | Host 适配器 `lib/host.adapters.js` 解析声明路径 | **0.4.0 变更（Host 适配器断点）** |
 | C4 | `ctx.fs.resolve / stat(type,size) / readByteRange(target,{offset,length},signal)` | `@deepseek-ai/dsh-fs` | 复核 + 分块读取 | **稳定** |
 | C5 | `deliverables/presented` 事件 `{turn,callId,files:[{path,description?}]}` | `@deepseek-ai/dsh-tool-present` | 数据源 + 索引 | **稳定**（0.1.5 的投影不来自该事件，见下） |
 | C6 | `conversation.chat.turnTail` slot：`kind`、`select`/`priority`(chain) 或 `id`/`order`(list)、`TurnTailOwnerProps` | `@deepseek-ai/dsh-client-ui-chat` + ui-slots | 遮蔽/认领回合 | **chain → list（RC-01 断点）** |
@@ -125,7 +129,10 @@
 > **0.3.0-rc.2 → 0.4.0-rc.2 增量（实测）**：客户端 C6–C8 不变（`turnTail` 仍 list、子槽 `deliverables.file.actions` 仍带 `actionUrl`、5 个 `…OutlineRegular` 图标仍在）。Host 侧 C3 发生**破坏性变化**（v0.4.0 升级指南 `explicit-hostid-workspace-files`）：
 > `WorkspaceFileScope` 去掉 `workspaceRoot` 改为 `roots: [{host, rootDir}]`，新增 `scopeOf(sessionId)`，全部 `workspaceFiles` RPC 改为 `(scope, { path, hostId? }, signal)` 且要求绝对路径；
 > `/api/present.open` 同步改用 `scopeOf` + `resolve(local.rootDir, file.path)`，并对 host 错误返回 409。
-> 插件在 `lib/index.js` 按 `typeof ctx.workspaceFiles.scopeOf === 'function'` 探测，0.1.5–0.3.0 走原签名、0.4.0 走 `scopeOf` + `WorkspaceLocation`；`failureStatusOf` 新增 409 映射。**`lib/client.js` 无需改动。**
+> Host 半区把两种契约做成 `lib/host.adapters.js` 里的适配器，`apply()` 时按 `typeof ctx.workspaceFiles.scopeOf === 'function'`
+> 选一个（0.1.5–0.3.0 走原签名、0.4.0 走 `scopeOf` + `WorkspaceLocation`）；`failureStatusOf` 新增 409 映射。
+> 客户端 slot 契约未变；v0.1.10 之后又把客户端兼容代码从 `lib/client.js` 抽到同包 chunk `lib/client.adapters.js`
+>（入口 `deps: ['./client.adapters.js']`），路由与 UI 不再包含版本分支。
 
 **按线核对过的事实**
 
@@ -145,7 +152,7 @@
 - 当时插件注册的是 chain 形态 `{ name, priority: -1, select, locale }`，**没有 `id`**；list 分支的
   `SlotCore.register` 会抛 `list slot "conversation.chat.turnTail" requires options.id` → 0.1.7 上客户端
   注册失败，卡片不出现（按注册顺序还可能在 `slots.inject` 的 reconcile 里抛出）。
-- 现状：**已由「两个适配器 + 能力探测」解决**（[architecture.md](architecture.md) 第 3 节），
+- 现状：**已由「适配器层 + 能力探测」解决**（当时是两个客户端适配器，见 [architecture.md](architecture.md) 第 3 节），
   0.1.7-rc.2 上 `turnTail` 无条目、只落 `deliverables.file.actions`（V6）。
 
 ### RC-02（阻断）ui-primitives 图标改名
@@ -207,18 +214,19 @@ const IconDownload = primitives.IconDownloadOutline16 ?? primitives.IconDownload
 
 ### L0 — 静态与单元（与版本无关，先在主分支跑绿）
 
-主流程测试 + 每个适配器一个测试类，共 **92 条断言**：
+主流程测试 + 每个适配器一个测试类，共 **103 条断言**：
 
 | 文件 | 覆盖 |
 |---|---|
-| `test/package.test.mjs` | 清单、patch、bundle 只 require 基线模块 |
+| `test/package.test.mjs` | 清单、patch、bundle 只 require 基线模块 + 同包 adapter chunk；入口 `deps` 与 chunk 注册 |
 | `test/download.test.mjs` | 坐标校验、头部安全、失败分类、分块流 |
 | `test/host.test.mjs` | 路由端到端 +「不接受 path」不变量 |
 | `test/client.test.mjs` | **主流程，走最新 RC 适配器（0.1.7 的 `fileActions017`）**：envelope、apply 选择、`select` 规则、坐标、按钮与下载手势；部署基线（域名根 / 反代前缀 / hash 路由下从 `document.baseURI` 推导 API 前缀） |
 | `test/adapter-file-actions-017.test.mjs` | 0.1.7-rc.* 适配器专属：子 slot 注册（`id`/`locale`、无 `select`）、坐标来源、按钮与失败路径 |
 | `test/adapter-chain-015.test.mjs` | 0.1.5-rc.* 适配器专属：chain 认领（`priority: -1` + `select`）、整行卡片、chips、折叠 |
 | `test/select-adapter.test.mjs` | 选择器与图标解析：声明树探测（root/子/深层/缺失）、适配器优先级、三代图标名与「后缀不统一」守卫 |
-| `test/client-harness.mjs` | 共享桩（非测试文件）：bundle 装载（materialize 时注入 `document.baseURI`）、两代 primitives、声明树构造、树遍历与文案 |
+| `test/host-adapters.test.mjs` | Host 适配器选择（`scopeOf` 优先 / `workspaceRoot` 回退）与两种 `workspaceFiles.stat` 契约 |
+| `test/client-harness.mjs` | 共享桩（非测试文件）：入口与 adapter chunk 装载（materialize 时注入 `document.baseURI`）、两代 primitives、声明树构造、树遍历与文案 |
 
 > L0 用的是**自造桩**：桩件级通过不代表跨版本装载/渲染通过，那以 L1/L2 为准。
 
@@ -408,7 +416,7 @@ node "$DSH_BIN" --profile web --dump-config | tail -5
   （0.1.5）、`plugin-route.host.spec.ts`（两代共用）、`vitest.verify.config.ts`（**按线自动选 spec**：以
   `packages/deliverables/tool-present` 是否存在判定，并条件性加载只在该线存在的 `test-dom-environment.ts`）。
 - 插件侧 `.script/compat/`：`probe-017.mjs`、`probe-icons-matrix.mjs`、`icon-chains.mjs`
-  （两个探针共享的图标链读取器——直接读 `lib/client.js` 的 `ICON_GENERATIONS`，避免各抄一份而失真）。
+  （两个探针共享的图标链读取器——直接读 `lib/client.adapters.js` 的 `ICON_GENERATIONS`，避免各抄一份而失真）。
 
 ### 9.6 0.2.1-rc.3 / rc.4 / rc.5（tag `dsh-v0.2.1-rc.5` = `b830ec950f`，即当前 latest/next）
 
@@ -537,6 +545,24 @@ rc.3 / rc.4 未逐层实测，但契约面与 rc.5 同源（V31）且图标矩�
 
 **0.4.0-rc.2 结论**：Host C3 契约断点已由能力探测消化，客户端无需改码，L0 **95/95**、真 Host 栈 **10/10**、真机路由 **18/18** 全部通过。
 未重跑真实浏览器 DOM E2E（同 9.9 的限制）。
+
+### 9.12 适配器层重构（v0.1.10 之后的工作树，尚未发版）
+
+把「版本兼容适配」从 UI / 路由代码中分离出来：客户端兼容（图标代际、slot 适配器、声明树探测）移入同包 chunk
+`lib/client.adapters.js`，Host 的 `workspaceFiles` 契约移入 `lib/host.adapters.js`；`lib/client.js` 与
+`lib/index.js` 只保留版本无关的 UI 与路由逻辑。行为不变，仅结构变化。被测 DSH：0.4.0-rc.2（同上工作树），
+隔离 `DSH_HOME` + 端口 3247；生产 checkout 与 3080 服务未触碰。
+
+| # | 验证项 | 手段 | 结果 |
+|---|---|---|---|
+| V73 | L0 | `npm test`（Node 24.24.0） | ✅ **103/103**（28 suites；新增 `test/host-adapters.test.mjs`、chunk 入口/依赖守卫、harness 模拟 chunk 预载） |
+| V74 | 真客户端模块系统 | 真 `createClientModuleSystem`：入口注册声明 `deps: ['./client.adapters.js']`，先下载并注册 chunk，再同步 `require` | ✅ 抓取顺序 = entry → chunk；导出完整（`adapters` / `selectAdapter` / `ICON_GENERATIONS` 等） |
+| V75 | 真机 boot + 入口/chunk | 隔离 GUI（`:3247`）：`release.version="0.4.0-rc.2"`；入口 `client.js` 200（33 013 B）与同包 chunk `client.adapters.js` 200（5 748 B） | ✅ chunk 注册 `chunk: 'client.adapters.js'` 与入口 `deps` 一致 |
+| V76 | 真机下载 E2E（真实会话数据） | 导入 `session-3d6bc55a-…` 后跑 `.script/reverify-rc3/routes.sh` | ✅ **18/18**：73 399 B 与 137 590 090 B 两例字节一致；Host 适配器选 `workspaceFiles.scopeOf` |
+| V77 | 静态契约探针 | `probe-017.mjs` / `probe-static-rc2.mjs` / `probe-icons-matrix.mjs`（图标链改读 chunk） | ✅ 全部通过（图标链仍 5/5 `…OutlineRegular`） |
+
+**重构结论**：适配器层现在覆盖两个半区——客户端 slot / 图标兼容与 Host `workspaceFiles` 兼容各在自己的适配器模块；
+入口只做同步能力探测与调用。真实模块系统能按 `deps` 预载 chunk，真机下载链路不受影响。**未改版本号，未 push。**
 
 ## 10. 换线操作手册
 

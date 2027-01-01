@@ -105,12 +105,22 @@ export const primitivesBare = {
   IconDownloadOutline: 'bare.download',
 }
 
-/** The bundle's registered factory, captured from the stubbed loader. */
+/**
+ * The entry and package-local chunk registrations, captured from the stubbed loader.
+ * The real client module system preloads the chunk from the entry's `deps`; the
+ * harness mirrors that by materializing the chunk and answering the entry's
+ * `require('./client.adapters.js')` from it.
+ */
 const loaded = []
 globalThis.window = { __ModuleLoader__: { load: registration => loaded.push(registration) } }
+await import('../lib/client.adapters.js')
 await import('../lib/client.js')
 
-export const bundle = loaded[0]
+export const bundle = loaded.find(registration => registration.chunk === undefined)
+const adapterChunk = loaded.find(registration => registration.chunk === 'client.adapters.js')
+const adapterExports = adapterChunk.factory(() => {
+  throw new Error('the client adapter chunk requires no other modules')
+})
 
 /**
  * Materialize the client half against one primitives build.
@@ -130,6 +140,7 @@ export function materialize(primitives = primitives017, baseURI = ROOT_BASE) {
     return bundle.factory(specifier => {
       if (specifier === 'react') return reactStub
       if (specifier === '@deepseek-ai/dsh-client-ui-primitives') return primitives
+      if (specifier === './client.adapters.js') return adapterExports
       throw new Error(`unexpected module request: ${specifier}`)
     })
   } finally {

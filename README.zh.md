@@ -99,9 +99,9 @@ node ~/.dsh/profiles/node_modules/@deepseek-ai/dsh/lib/bin.js \
 | 0.2.1-rc.1 … rc.5 | list | 同 0.1.7：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | 支持（rc.2 / rc.5 实测 13/13） |
 | 0.2.2-rc.1 … rc.5 | list | 同 0.1.7：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | 支持（rc.1 实测 13/13 + 真机下载 E2E；rc.5 实测 129/129） |
 | 0.3.0-rc.1 / rc.2 | list | 同 0.1.7：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | 支持（rc.1 / rc.2 各实测 162/162；React 19 与 `immediately` 动态 ui-\* 包无需改码） |
-| 0.4.0-rc.2 | list | 同 0.1.7：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | 支持（v0.1.10：Host 半区适配 `scopeOf` + `WorkspaceLocation`；L0 95/95 + 真机 73 KB / 131 MB 下载 E2E） |
+| 0.4.0-rc.2 | list | 同 0.1.7：官方卡片原样，注入 `deliverables.file.actions` 下载按钮 | 支持（v0.1.10：Host 半区适配 `scopeOf` + `WorkspaceLocation`；适配器层重构后 L0 103/103 + 真机 73 KB / 131 MB 下载 E2E） |
 
-> 插件在初始化时按运行时**实际声明**选择适配器（客户端拿不到 DSH 版本号），所以同一份安装包在所有这些线上都工作。
+> 插件在初始化时按运行时**实际声明 / 服务形状**选择适配器（客户端 slot 与 Host `workspaceFiles` 各一套，客户端拿不到 DSH 版本号），所以同一份安装包在所有这些线上都工作。
 > 契约清单、测试分层、逐项实测记录与换线手册见 [doc/compatibility.md](doc/compatibility.md)。
 
 ## 卸载
@@ -126,8 +126,8 @@ dsh plugin --profile web remove dsh-save-button
 
 | 文档 | 内容 |
 |---|---|
-| [doc/architecture.md](doc/architecture.md) | 工作原理、两个半区、适配器与能力探测选择器、图标能力表、安全边界、设计决策记录 |
-| [doc/compatibility.md](doc/compatibility.md) | 支持矩阵、官方契约面清单（C1–C10）、两个断点的历史、测试分层与用例、真机实测记录（V1–V75）、换线手册 |
+| [doc/architecture.md](doc/architecture.md) | 工作原理、两个半区、适配器层（客户端 + Host）与能力探测选择器、图标能力表、安全边界、设计决策记录 |
+| [doc/compatibility.md](doc/compatibility.md) | 支持矩阵、官方契约面清单（C1–C10）、断点历史、测试分层与用例、真机实测记录（V1–V77）、换线手册 |
 | [doc/development.md](doc/development.md) | 目录结构、跑测试、改完怎么生效、新增适配器的步骤、发布前检查清单、开发陷阱 |
 
 ## License

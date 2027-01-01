@@ -18,6 +18,7 @@ const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 const patch = await readFile(join(root, 'cordis.patch.yml'), 'utf8')
 const hostHalf = await readFile(join(root, manifest.main), 'utf8')
 const clientHalf = await readFile(join(root, manifest.exports['./client']), 'utf8')
+const clientAdapters = await readFile(join(root, 'lib/client.adapters.js'), 'utf8')
 
 /** Module specifiers a file imports or requires. */
 function specifiersOf(source) {
@@ -73,6 +74,15 @@ describe('module requests', () => {
     assert.equal(id?.[1], manifest.name)
   })
 
+  it('the entry declares and requires its package-local client adapter chunk', () => {
+    assert.match(clientHalf, /deps:\s*\[\s*'\.\/client\.adapters\.js'\s*\]/)
+    assert.match(clientHalf, /require\('\.\/client\.adapters\.js'\)/)
+    const id = /id:\s*'([^']+)'/.exec(clientAdapters)
+    const chunk = /chunk:\s*'([^']+)'/.exec(clientAdapters)
+    assert.equal(id?.[1], manifest.name)
+    assert.equal(chunk?.[1], 'client.adapters.js')
+  })
+
   it('the bundle requires only the implicit client baseline and what it declares', () => {
     const baseline = new Set([
       'react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', '@deepseek-ai/cordis',
@@ -87,5 +97,9 @@ describe('module requests', () => {
 
   it('the bundle never asks for the official deliverables package', () => {
     assert.equal(clientHalf.includes('dsh-client-ui-deliverables'), false)
+  })
+
+  it('the client adapter chunk requires nothing beyond the bundle baseline', () => {
+    assert.deepEqual(specifiersOf(clientAdapters), [])
   })
 })
